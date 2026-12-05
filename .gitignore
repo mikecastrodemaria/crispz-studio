@@ -71,6 +71,11 @@ output/
 tests/*
 !tests/*.py
 
+# --- Imported third-party style catalogs (their data, not ours) ---
+# tools/omniforge_import.py writes these. The source pack states allowDerivatives=False,
+# so the conversion stays local: the script is versioned, its output is not.
+styles/omniforge_*.json
+
 # --- Style thumbnails (Fooocus samples, local, ~8 MB, not versioned) ---
 styles/samples/
 

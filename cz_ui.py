@@ -199,14 +199,37 @@ from cz_esrgan import (  # noqa: E402,F401
 )
 
 
+def style_sample_filename(name):
+    """The ONE canonical thumbnail stem for a style name, shared by the reader below
+    and by tools/style_thumbs.py which writes the files.
+
+    Every character that is not a letter or a digit becomes '_'. The old mapping only
+    handled ' ' and '-', which left ':' in place -- illegal in a Windows filename, so no
+    style whose name carries one (every entry of an imported catalog, e.g.
+    "OF Anime & Manga: ...") could ever have a preview, whatever was put in
+    styles/samples/."""
+    out = "".join(c if (c.isalnum() or c == "_") else "_" for c in (name or "").lower())
+    while "__" in out:
+        out = out.replace("__", "_")
+    return out.strip("_")
+
+
 def _style_sample(name):
-    """Path of a style's thumbnail (styles/samples/<name>.jpg) or None."""
+    """Path of a style's thumbnail (styles/samples/<stem>.jpg|png|webp) or None.
+
+    The legacy stem is tried first so the Fooocus sample pack already on disk keeps
+    working, then the canonical one."""
     try:
-        fn = name.lower().replace(" ", "_").replace("-", "_") + ".jpg"
-        p = os.path.join(HERE, "styles", "samples", fn)
-        return p if os.path.isfile(p) else None
+        base = os.path.join(HERE, "styles", "samples")
+        legacy = (name or "").lower().replace(" ", "_").replace("-", "_")
+        for stem in (legacy, style_sample_filename(name)):
+            for ext in (".jpg", ".png", ".webp"):
+                p = os.path.join(base, stem + ext)
+                if os.path.isfile(p):
+                    return p
     except Exception:
-        return None
+        pass
+    return None
 
 
 def _filter_styles(query, selected):

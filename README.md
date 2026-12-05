@@ -297,6 +297,67 @@ prompts, the Omni / FaceSwap model paths, etc.).
 - **Styles** tab (Advanced): 277 Fooocus/SDXL styles, a **search** box and a
   **thumbnail preview** gallery. Selected styles wrap your prompt and merge their
   negatives. (Sample thumbnails live in `styles/samples/`, local only.)
+- **Third-party style catalogs** (`tools/omniforge_import.py`): imports a ComfyUI style
+  pack into crispz's own systems, so the custom node is never needed. Built for
+  *OmniForge Krea2 MegaStyles* (CivitAI 2793545): 1500 style recipes become 12
+  `styles/omniforge_<family>.json` files in the picker, and its ~17.5k structured records
+  (locations, events, creatures, protagonists, villains, costumes, props, cameras,
+  palettes, weather...) become 45 `of-*.txt` wildcards. The wildcards reproduce the
+  node's own random-style modes, except reproducible per seed and replayable from the
+  sidecar:
+
+  ```
+  ... both facing one another, __of-style__, __of-palettes__, shallow depth of field
+  ```
+
+  The pack is written for Krea 2, but a style recipe is plain English, so it carries over
+  to Z-Image; what does not carry over is the look, so render your own previews rather
+  than copying another fork's.
+
+  It writes to the wildcard folder the app actually reads (`wildcards_dir`, which may
+  point at another crispz fork — so the `of-*.txt` files may already be there), not
+  blindly to `./wildcards`. The **converted data is not versioned** — that pack is
+  `allowDerivatives=False, allowNoCredit=False`, so `styles/omniforge_*.json` is
+  gitignored (the wildcards already were) and only the importer is committed. Credit the
+  pack's author for anything you publish from it.
+
+  ```powershell
+  .venv\Scripts\python tools\omniforge_import.py --src "<unpacked pack>" --dry-run
+  ```
+
+  A **`OmniForge balanced random` preset** (`presets/`) reproduces the node's *Balanced
+  Random Families* mode: `__of-style-balanced__` is a nested wildcard that draws one of
+  the 12 families uniformly, then a style inside it, so no family drowns the others the
+  way a flat draw over 1500 does. It sets only the prompt and the negative, so model,
+  size and steps stay as they are.
+- **Style hover previews** (`tools/style_thumbs.py`): the Styles tab already shows a
+  thumbnail on hover (`build_ui()` maps each name to `styles/samples/<stem>.jpg`), but
+  that folder ships empty and an imported catalog has no upstream thumbnail pack. This
+  renders them: one FIXED subject and one FIXED seed through every style, so the preview
+  shows the style's effect and nothing else. Small and few-stepped — a preview, not a
+  render — and **incremental**, so Ctrl-C and re-run resumes.
+  `tools/style_sheet.py` then assembles a labelled contact sheet from what is already
+  rendered (no GPU, so it can run during the batch), spreading its selection across a
+  family rather than taking the first N — which would be N variants of one era.
+
+  **The offload mode decides the cost.** Measured on an RTX 5090 with the Krea 2 fork
+  (512px, 8 steps): ~50 s/img with the default `model` offload against **~4.3 s/img**
+  with `CZ_OFFLOAD=none`, i.e. ~20 h versus ~1 h 50 for 1500 styles. With `model` the
+  denoise loop is only ~11 s of the 50 — the rest is moving the transformer across PCIe
+  on every call. Those are Krea 2's numbers, not Z-Image's: the *ratio* carries over, the
+  absolute rate does not, so measure with `--limit 5` first. `none` also skips the auto
+  VRAM test, and on a card too small it spills silently (50-100x slower, no error) — read
+  the printed rate on the 2nd or 3rd image before walking away.
+
+  ```powershell
+  $env:CZ_OFFLOAD="none"; .venv\Scripts\python tools\style_thumbs.py --filter "OF "
+  ```
+
+  `styles/samples/` is gitignored, so the renders stay local. Note that the thumbnail
+  stem is now sanitized (`style_sample_filename`): the legacy Fooocus rule left `:` and
+  `&` in the file name, and `:` is illegal on Windows — imported styles could never have
+  had a preview. The legacy stem is still tried first, so the existing 277 Fooocus
+  samples keep working.
 - **Describe** (Input Image → Describe): turns an image into a prompt with an Ollama
   **vision** model (detected when the page loads, vision-only list, the last one picked
   is remembered), or with the **caption model** when Ollama is off or fails.
