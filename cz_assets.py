@@ -488,8 +488,50 @@ CZ_JS = """
     }
   }).observe(document.body, {childList: true, subtree: true});
 
-  // Fullscreen and the arrows are handled natively by the Gradio gallery
-  // (preview / fullscreen). No custom lightbox (it would double up on click).
+  // --- Click-to-zoom lightbox on the render ---
+  // The gallery's native preview/fullscreen never zooms: a 2000x2000 render is always
+  // shown scaled-to-fit, with a zoom-in cursor (our CSS) that promised a zoom. The
+  // lightbox binds to the PREVIEW image only -- a thumbnail keeps its native click
+  // (select into preview), so nothing doubles up.
+  let lb = null, lbImg = null;
+  const closeLb = () => { if (lb) { lb.style.display = 'none'; lbImg.src = ''; } };
+  const ensureLb = () => {
+    if (lb) return lb;
+    lb = document.createElement('div');
+    lb.className = 'cz-lightbox';
+    lb.style.display = 'none';
+    lb.innerHTML = '<span class="cz-close">&times;</span><img>';
+    document.body.appendChild(lb);
+    lbImg = lb.querySelector('img');
+    lb.addEventListener('click', closeLb);            // backdrop or the X
+    lbImg.addEventListener('click', (e) => {
+      e.stopPropagation();
+      // Toggle fit <-> 1:1. Once at 1:1 the box scrolls; keep the clicked point in view.
+      const r = lbImg.getBoundingClientRect();
+      const fx = (e.clientX - r.left) / Math.max(1, r.width);
+      const fy = (e.clientY - r.top) / Math.max(1, r.height);
+      if (lb.classList.toggle('cz-zoom')) {
+        lb.scrollLeft = fx * lbImg.clientWidth - lb.clientWidth / 2;
+        lb.scrollTop = fy * lbImg.clientHeight - lb.clientHeight / 2;
+      }
+    });
+    return lb;
+  };
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && lb && lb.style.display !== 'none') closeLb();
+  });
+  document.addEventListener('click', (e) => {
+    const img = e.target.closest && e.target.closest('#cz_result img, #cz_gallery img');
+    if (!img || e.target.closest('.thumbnail-item')) return;
+    // The native fullscreen (the Fullscreen API) would sit ON TOP of the lightbox:
+    // leave it first, then zoom.
+    if (document.fullscreenElement) { try { document.exitFullscreen(); } catch (err) {} }
+    e.preventDefault(); e.stopPropagation();
+    const l = ensureLb();
+    l.classList.remove('cz-zoom');
+    lbImg.src = img.src;
+    l.style.display = 'flex';
+  }, true);
 }
 """
 
@@ -566,12 +608,16 @@ FOOOCUS_CSS = """
 /* Advanced gallery: an optional NSFW blur */
 #cz_gallery.cz-blur img { filter: blur(18px); transition: filter .15s; }
 #cz_gallery.cz-blur img:hover { filter: none; }
-/* Fullscreen lightbox */
+/* Fullscreen lightbox. The image is centred with margin:auto (NOT align/justify
+   center: a flex-centred child larger than the box clips its top-left corner out of
+   reach of the scrollbars). Fit mode caps at 95vw/95vh; .cz-zoom = 1:1, scrollable. */
 .cz-lightbox { position: fixed; inset: 0; background: rgba(0,0,0,.93); z-index: 10001;
-  display: flex; align-items: center; justify-content: center; cursor: zoom-out; }
-.cz-lightbox img { max-width: 95vw; max-height: 95vh; object-fit: contain; }
+  display: flex; overflow: auto; cursor: zoom-out; }
+.cz-lightbox img { max-width: 95vw; max-height: 95vh; object-fit: contain;
+  margin: auto; cursor: zoom-in; }
+.cz-lightbox.cz-zoom img { max-width: none; max-height: none; cursor: zoom-out; }
 .cz-lightbox .cz-close { position: fixed; top: 14px; right: 26px; color: #fff;
-  font-size: 44px; line-height: 1; cursor: pointer; font-weight: 300; }
+  font-size: 44px; line-height: 1; cursor: pointer; font-weight: 300; z-index: 1; }
 """
 
 

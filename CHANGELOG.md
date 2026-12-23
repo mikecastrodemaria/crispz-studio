@@ -3,6 +3,15 @@
 All notable changes to crispz-studio. One versioned entry per feature.
 The app version lives in `cz_core.py` (`APP_VERSION`) and is shown in the browser tab title.
 
+## Unreleased — Click-to-zoom lightbox on the render
+
+- **Click-to-zoom lightbox** (2026-12-23, whole family): the render always showed
+  scaled-to-fit; our CSS put a zoom-in cursor on it, but the click did nothing, in the
+  base view as in the native fullscreen — the Gradio gallery never zooms. Clicking the
+  preview image now opens a lightbox (fit to screen); a second click zooms to 1:1,
+  scrolled to the clicked point; Esc, the backdrop or the X close it. Thumbnails keep
+  their native click (select into the preview).
+
 
 
 ## Unreleased : performance presets and config.txt
