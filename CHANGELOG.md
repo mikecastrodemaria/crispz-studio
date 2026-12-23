@@ -3,6 +3,16 @@
 All notable changes to crispz-studio. One versioned entry per feature.
 The app version lives in `cz_core.py` (`APP_VERSION`) and is shown in the browser tab title.
 
+## Unreleased — Style picker v2 (short labels, category filter, ticked first)
+
+- **Style picker v2** (2026-12-23, ported from crispz-krea2): the picker shows a SHORT
+  label per style and a category filter; the ticked styles move to the top and survive
+  any search or filter. A style's full NAME stays its identity (presets, PNG metadata,
+  thumbnails, the CLI) and shows as the checkbox tooltip. Thumbnail stems are sanitized
+  to [a-z0-9_] — imported catalogs carry ':' and '&' in their names ("OF Anime & Manga:
+  ..."), and ':' is illegal in a Windows filename, so those styles could never show a
+  preview with the legacy stem.
+
 ## Unreleased — Click-to-zoom lightbox on the render
 
 - **Click-to-zoom lightbox** (2026-12-23, whole family): the render always showed

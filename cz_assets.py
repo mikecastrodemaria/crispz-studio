@@ -427,7 +427,10 @@ CZ_JS = """
   document.addEventListener('mouseover', (e) => {
     const lbl = e.target.closest && e.target.closest('#cz_styles label');
     if (!lbl) return;
-    const name = (lbl.innerText || '').trim();
+    // The label shows a SHORT name; the style's real name is the checkbox's value.
+    const box = lbl.querySelector('input');
+    const name = ((box && box.name) || lbl.innerText || '').trim();
+    if (lbl.title !== name) lbl.title = name;
     const url = SAMPLES[name];
     if (!url) return;
     const t = ensureTip(); const im = t.querySelector('img');

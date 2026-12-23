@@ -42,12 +42,94 @@ def _load_styles():
                         if name:
                             out[name] = {"prompt": s.get("prompt"),
                                          "negative_prompt": s.get("negative_prompt", "")}
+                            _STYLE_SOURCE[name] = os.path.splitext(fn)[0]
             except Exception:
                 pass
     return out
 
 
+_STYLE_SOURCE = {}   # style name -> the stem of the file it was loaded from
 STYLES = _load_styles() or _FALLBACK_STYLES
+
+
+# ----------------------------------------------------------------------------
+# Display: a short label + a category per style.
+# ----------------------------------------------------------------------------
+# A style's NAME is its identity (presets, image metadata, the CLI, thumbnails): it never
+# changes. But the names carry their category as a prefix ("OF Surreal & Experimental:
+# Low Poly", "artstyle-cubist", "sai-anime"), which makes the picker unreadable. The
+# picker shows the label, filters on the category and keeps the name as the value.
+_TWRI_PREFIXES = {"ads": "Advertising", "artstyle": "Art style", "futuristic": "Futuristic",
+                  "game": "Game", "misc": "Misc", "papercraft": "Papercraft",
+                  "photo": "Photo"}
+_PACK_PREFIXES = (("sai-", "SAI"), ("mre-", "MRE"), ("MK ", "MK"),
+                  ("Fooocus ", "Fooocus"), ("SAI ", "SAI"))
+
+
+_SOURCE_CATEGORIES = {"marc_k3nt3l": "MK"}   # file stem -> category, for unprefixed names
+
+
+def _cap(s):
+    s = (s or "").strip()
+    return s[:1].upper() + s[1:]
+
+
+def style_meta(name, source=None):
+    """(category, label) of a style, derived from its name (and its source file when the
+    name carries no prefix)."""
+    name = name or ""
+    if name.startswith("OF ") and ": " in name:
+        fam, rest = name[3:].split(": ", 1)
+        if fam.strip() and rest.strip():
+            return fam.strip(), rest.strip()
+    head, sep, rest = name.partition("-")
+    if sep and head in _TWRI_PREFIXES and rest.strip():
+        return _TWRI_PREFIXES[head], _cap(rest)
+    for prefix, cat in _PACK_PREFIXES:
+        if name.startswith(prefix) and name[len(prefix):].strip():
+            rest = name[len(prefix):]
+            return cat, _cap(rest.replace("-", " ") if prefix.endswith("-") else rest)
+    src = source if source is not None else _STYLE_SOURCE.get(name, "")
+    for junk in ("sdxl_styles_", "styles_"):
+        if src.startswith(junk):
+            src = src[len(junk):]
+    return _SOURCE_CATEGORIES.get(src) or _cap(src.replace("_", " ")) or "Other", name
+
+
+def style_categories():
+    """[(category, count)] in the order the categories first appear in STYLES."""
+    counts = {}
+    for n in STYLES:
+        cat = style_meta(n)[0]
+        counts[cat] = counts.get(cat, 0) + 1
+    return list(counts.items())
+
+
+def style_choices(query="", category="", selected=None):
+    """The picker's choices as [(label, name)]: the ticked styles FIRST (always shown,
+    whatever the filters, so a selection is never hidden), then the styles matching the
+    category and the search. Two shown styles sharing a label get their category
+    appended, so they can be told apart."""
+    q = (query or "").strip().lower()
+    category = category or ""
+    selected = [s for s in dict.fromkeys(selected or []) if s in STYLES]
+    names = list(selected)
+    taken = set(selected)
+    for n in STYLES:
+        if n in taken:
+            continue
+        cat = style_meta(n)[0]
+        if category and cat != category:
+            continue
+        if q and q not in n.lower() and q not in cat.lower():
+            continue
+        names.append(n)
+    metas = [style_meta(n) for n in names]
+    seen = {}
+    for _, label in metas:
+        seen[label] = seen.get(label, 0) + 1
+    return [(f"{label} · {cat}" if seen[label] > 1 else label, n)
+            for n, (cat, label) in zip(names, metas)]
 
 WILDCARDS_DIR = (os.environ.get("WILDCARDS_DIR") or _prefs.get("wildcards_dir")
                  or CONFIG.get("wildcards_dir") or os.path.join(HERE, "wildcards"))
