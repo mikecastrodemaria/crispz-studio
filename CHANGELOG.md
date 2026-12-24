@@ -3,6 +3,22 @@
 All notable changes to crispz-studio. One versioned entry per feature.
 The app version lives in `cz_core.py` (`APP_VERSION`) and is shown in the browser tab title.
 
+## Unreleased — Vision Mix: a real merge (no more "image 1, image 2") + ✎ directives
+
+- **Compose instruction hardened** (2026-12-24, whole family): the default now tells
+  the LLM to describe ONE unified scene and forbids citing the numbered references
+  ("image 1", "the second photo"); one lighting, one palette, one style. Still
+  overridable with `ollama_compose_prompt` in config.txt (an old legacy copy of the
+  sample is detected and ignored).
+- **Anti-leak retry**: if the merged prompt still cites the numbered references, ONE
+  corrective retry asks the model to rewrite it as a single scene (the retry is kept
+  only if it is clean).
+- **✎ Mix directives** (one call, never saved), like Improve's panel: steer the merge
+  ("the person from image 1 wears the outfit from image 2, image 3 is only the
+  background") with the "Mix with these directives" button; the plain Vision Mix
+  buttons keep their one-click behaviour. The composed prompt lands in the prompt box,
+  so "Improve prompt" can still rewrite it afterwards.
+
 ## Unreleased — Style picker v2 (short labels, category filter, ticked first)
 
 - **Style picker v2** (2026-12-23, ported from crispz-krea2): the picker shows a SHORT

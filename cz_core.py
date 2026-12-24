@@ -266,7 +266,10 @@ COMPOSE_INSTRUCTION = _instruction(
     "You are an expert text-to-image prompt writer. Below are descriptions of several "
     "reference images. Merge their key elements (subject, clothing, pose, setting, style) "
     "into ONE single coherent, detailed image prompt, written as one flowing paragraph that "
-    "starts with the medium and style. Output ONLY the prompt, no preamble.\n\n{descriptions}")
+    "starts with the medium and style. Describe ONE unified scene as if it were a single "
+    "finished picture: never mention the references and never write 'image 1', 'the second "
+    "image' or 'the first photo'; give the whole scene one lighting, one palette and one "
+    "style. Output ONLY the prompt, no preamble.\n\n{descriptions}")
 
 
 def _load_prefs_raw():

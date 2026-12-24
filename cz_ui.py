@@ -1438,9 +1438,11 @@ def _ui_set_caption_model(kind):
     return f"Caption model set to **{k}** (saved; loads on next use)."
 
 
-def _ui_compose(r1, r2, r3, r4, model, url):
+def _ui_compose(r1, r2, r3, r4, model, url, directives=None):
     """'Fake Omni': describes each reference image (vision) then merges them into ONE
-    prompt through the LLM. Fills the prompt box."""
+    prompt through the LLM. Fills the prompt box. directives (the \u270e panel, one call,
+    never saved) steer the merge, e.g. 'the person from image 1 wears the outfit from
+    image 2'."""
     refs = [im for im in (_editor_img(r) for r in [r1, r2, r3, r4]) if im is not None]
     if not refs:
         return gr.update(), "Add at least one reference image."
@@ -1451,7 +1453,7 @@ def _ui_compose(r1, r2, r3, r4, model, url):
     except Exception as e:
         return gr.update(), f"Describe failed: {e}"
     try:
-        merged = _ollama_compose(caps, model, base=url)
+        merged = _ollama_compose(caps, model, base=url, directives=directives)
     except Exception as e:
         return gr.update(), f"Compose failed: {e}"
     return gr.update(value=merged), f"Composed one prompt from {len(refs)} image(s) via {model}."
@@ -4567,6 +4569,20 @@ def build_ui():
                                 compose_btn = gr.Button("Vision Mix -> prompt", size="sm")
                                 vmix_gen_btn = gr.Button("Vision Mix & Generate", variant="primary",
                                                          size="sm")
+                                vmix_dir_btn = gr.Button("\u270e", scale=0, min_width=44,
+                                                         size="sm", elem_id="cz_vmix_dir")
+                            # Mix directives (one call, never saved): the \u270e button unfolds
+                            # the panel; the plain buttons keep their one-click behaviour.
+                            vmix_dir_open = gr.State(False)
+                            with gr.Row(visible=False) as vmix_dir_row:
+                                vmix_directives = gr.Textbox(
+                                    show_label=False, lines=2, max_lines=2, scale=4,
+                                    container=False,
+                                    placeholder="Directives for the merge, e.g. the person "
+                                                "from image 1 wears the outfit from image 2, "
+                                                "image 3 is only the background")
+                                vmix_dir_go = gr.Button("Mix with these directives", scale=1,
+                                                        min_width=150, size="sm")
                             compose_status = gr.Markdown(
                                 "*Select an Ollama vision model in Advanced > Prompt AI (click Detect), "
                                 "then add reference images and run Vision Mix.*",
@@ -5486,6 +5502,10 @@ def build_ui():
                                  [negative, improve_model, ollama_url, improve_neg_directives],
                                  [negative, improve_status])
         compose_btn.click(_ui_compose, [cref1, cref2, cref3, cref4, ollama_model, ollama_url],
+                          [prompt, compose_status])
+        vmix_dir_btn.click(_ui_toggle_panel, [vmix_dir_open], [vmix_dir_open, vmix_dir_row])
+        vmix_dir_go.click(_ui_compose,
+                          [cref1, cref2, cref3, cref4, ollama_model, ollama_url, vmix_directives],
                           [prompt, compose_status])
         rembg_btn.click(_ui_remove_bg, [rembg_img, history, save_mode, output_dir],
                         [out, report, history, history_gallery])

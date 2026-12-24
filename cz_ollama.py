@@ -283,12 +283,38 @@ def _ollama_improve(prompt_text, model, base=None):
     return improve_prompt(prompt_text, "positive", model, base)[0]
 
 
-def _ollama_compose(captions, model, base=None):
-    """'Fake Omni': merges several image descriptions into ONE single prompt."""
+# A composed prompt that still points at the numbered references ("image 1", "the
+# second photo") breaks the merge: the image model has no references to look at.
+_COMPOSE_LEAK_RE = re.compile(
+    r"\b(?:image|photo|picture|ref(?:erence)?)\s*#?\d"
+    r"|\b(?:first|second|third|fourth)\s+(?:image|photo|picture|reference)\b", re.IGNORECASE)
+
+
+def _ollama_compose(captions, model, base=None, directives=None):
+    """'Fake Omni': merges several image descriptions into ONE single prompt.
+    directives (optional, never saved) steer the merge, e.g. 'the person from ref 1
+    wears the outfit from ref 2'. If the answer still cites the numbered references
+    ('image 1', 'the second photo'), ONE corrective retry is made."""
     listing = "\n".join(f"Image {i + 1}: {c}" for i, c in enumerate(captions) if c)
     instr = (COMPOSE_INSTRUCTION.replace("{descriptions}", listing)
              if "{descriptions}" in COMPOSE_INSTRUCTION
              else f"{COMPOSE_INSTRUCTION}\n\n{listing}")
-    out = _ollama_http("/api/generate", {"model": model, "prompt": instr, **_ollama_gen_opts()},
-                       base=base, timeout=120)
-    return _strip_thinking(out.get("response"))
+    if directives and str(directives).strip():
+        instr += ("\n\nDIRECTIVES (follow them when merging): "
+                  + str(directives).strip())
+
+    def _ask(p):
+        out = _ollama_http("/api/generate", {"model": model, "prompt": p, **_ollama_gen_opts()},
+                           base=base, timeout=120)
+        return (_strip_thinking(out.get("response")) or "").strip()
+
+    merged = _ask(instr)
+    if merged and _COMPOSE_LEAK_RE.search(merged):
+        _dbg("compose: the answer cites the numbered references -> one corrective retry")
+        retry = _ask(instr + "\n\nYour previous answer referred to the numbered references "
+                             "('image 1', 'the second photo'). Rewrite it as ONE scene with "
+                             "no such references, keeping every visual detail.\n\nPREVIOUS "
+                             "ANSWER: " + merged)
+        if retry and not _COMPOSE_LEAK_RE.search(retry):
+            merged = retry
+    return merged
