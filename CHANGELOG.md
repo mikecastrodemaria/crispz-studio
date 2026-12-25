@@ -3,6 +3,15 @@
 All notable changes to crispz-studio. One versioned entry per feature.
 The app version lives in `cz_core.py` (`APP_VERSION`) and is shown in the browser tab title.
 
+## Unreleased — torch 2.10 (cu128) in the lock
+
+- **`requirements-lock.txt` moves to torch 2.10.0, torchvision 0.25.0 and torchaudio 2.10.0**, all
+  `+cu128`. It closes the high severity alert GHSA-63cw-57p8-fm3p (code execution through an
+  untrusted checkpoint file). Compared with 2.8 on an RTX 5090: txt2img, a LoRA, a single-file
+  checkpoint and an upscale + refine take the same time and VRAM. At a fixed seed the image is
+  equivalent, not pixel-identical.
+- An existing install keeps its torch until its dependencies are updated.
+
 ## Unreleased — Vision Mix: a real merge (no more "image 1, image 2") + ✎ directives
 
 - **Compose instruction hardened** (2026-12-24, whole family): the default now tells

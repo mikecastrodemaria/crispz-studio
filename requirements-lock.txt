@@ -31,9 +31,11 @@
 diffusers @ git+https://github.com/huggingface/diffusers@2c7efb95349296cf6bcce981ea036275a82a94df
 
 # the torch base (deliberately outside requirements.txt, indispensable here)
-torch==2.8.0+cu128
-torchvision==0.23.0+cu128
-torchaudio==2.8.0+cu128
+# 2.10 closes the torch.load remote code execution alert (GHSA-63cw-57p8-fm3p). The three
+# move together, by hand: 2.11 is the last one seen with a +cu128 wheel, 2.12+ would lose the RTX 50.
+torch==2.10.0+cu128
+torchvision==0.25.0+cu128
+torchaudio==2.10.0+cu128
 
 # the diffusion stack
 transformers==4.57.6

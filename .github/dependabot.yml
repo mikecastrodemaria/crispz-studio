@@ -17,11 +17,11 @@ updates:
       # as a set (Dependabot proposes 2.13, which has no cu128 wheel). "versions" on purpose:
       # Dependabot does not apply "update-types" to security updates.
       - dependency-name: "torch"
-        versions: [">=2.9"]
+        versions: [">=2.11"]
       - dependency-name: "torchvision"
-        versions: [">=0.24"]
+        versions: [">=0.26"]
       - dependency-name: "torchaudio"
-        versions: [">=2.9"]
+        versions: [">=2.11"]
       # Gradio 6 and Pillow 13 are API breaks, to be migrated by hand.
       - dependency-name: "gradio"
         versions: [">=6"]

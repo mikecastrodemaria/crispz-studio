@@ -50,6 +50,7 @@ alerts that need a network-exposed service are out of the supported configuratio
 | pillow | 11.3.0 | **12.3.0** | 18 (PSD/FITS/JPEG2000/McIdas OOB, font + PDF decompression bombs, `RankFilter`, `ImageCmsTransform`, `paste`/`crop` overflow, TGA RLE, `WindowsViewer`) |
 | protobuf | 6.31.0 | **7.35.1** | 2 (JSON recursion bypass, DoS) |
 | sentencepiece | 0.1.96 | **0.2.2** | 1 (heap overflow) |
+| torch | 2.8.0+cu128 | **2.10.0+cu128** | 3 (`torch.load` code execution through an untrusted checkpoint, GHSA-63cw-57p8-fm3p; `lstm_cell`; `unpack_sequence`) |
 
 Pillow was the priority: it is the one flagged package that parses **files the user
 supplies** (Input image, PNG Info drop), so those advisories were genuinely reachable.
@@ -63,11 +64,13 @@ pinned versions.
 | rembg | 4 | All four target the **rembg HTTP server** (`/api/remove`, CORS, custom-model path traversal). crispz imports `remove()` as a **library** and never starts that server. Two of the four have **no patched release at all**, and the patched line (2.0.75+) requires **Python ≥ 3.11** while this app runs on 3.10. |
 | gradio | 6 | `gr.load()` SSRF and both OAuth flaws — **neither API is used** (`git grep 'gr\.load(\|oauth'` is empty). Windows absolute-path traversal needs **Python 3.13+** (this app runs 3.10). Audio cache key needs `gr.Audio`, which does not exist here. Cookie injection needs a network-exposed instance. Patching would require **gradio 6.x**, a major bump; the `<6` pin is deliberate (Brotli/h11 middleware bug, documented in `requirements.txt`). |
 | transformers | 3 | The `Trainer` RCE needs `Trainer` (no training here), the LightGlue RCE needs that model (never invoked), and the general RCE path needs `trust_remote_code=True` — **never set** anywhere in the codebase. Patching needs **transformers 5.x**, which diffusers' current pin does not support. |
-| torch | 3 | `torch.jit.script`, `lstm_cell` and `unpack_sequence` are **not called** anywhere in the codebase. All three are Moderate/Low, and their fixes land in torch 2.10+/2.13+ — there is no `+cu128` build of those for the RTX 5090 setup this project targets, so upgrading would break GPU support to close unreachable flaws. |
+| torch | 1 | `torch.jit.script` is **not called** anywhere in the codebase. Its fix lands in torch 2.13, which has no `+cu128` build (2.11 is the last one seen), so upgrading would break GPU support on the RTX 5090 setup this project targets to close an unreachable flaw. |
 
 The upgrades were verified on the real environment: `torch 2.8.0+cu128` and CUDA still
 load, `build_ui()` still builds, the full image chain (save + metadata round-trip +
 thumbnail + `RankFilter` + `crop` + WebP) still works, and the test suites pass.
+torch 2.10.0 was verified later the same way, in a separate venv: the test suites pass, and
+txt2img, a LoRA, a single-file checkpoint and an upscale + refine render as on 2.8.
 
 ### transformers — CVE-2026-5241 (LightGlue model loading)
 
