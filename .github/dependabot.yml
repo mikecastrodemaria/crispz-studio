@@ -1,0 +1,29 @@
+# Dependabot: security updates only (no weekly version-update PRs), and never a
+# bump that breaks the pinned stack. See the comments in requirements.txt.
+version: 2
+updates:
+  - package-ecosystem: "pip"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    # 0 = version updates off, security updates still open PRs.
+    open-pull-requests-limit: 0
+    ignore:
+      # transformers 5.x needs huggingface-hub>=1.0, incompatible with the pinned
+      # diffusers commit (requirements.txt keeps <5).
+      - dependency-name: "transformers"
+        versions: [">=5"]
+      # torch stack is pinned to the cu128 wheels + matching xformers: to be moved by hand,
+      # as a set (Dependabot proposes 2.13, which has no cu128 wheel). "versions" on purpose:
+      # Dependabot does not apply "update-types" to security updates.
+      - dependency-name: "torch"
+        versions: [">=2.9"]
+      - dependency-name: "torchvision"
+        versions: [">=0.24"]
+      - dependency-name: "torchaudio"
+        versions: [">=2.9"]
+      # Gradio 6 and Pillow 13 are API breaks, to be migrated by hand.
+      - dependency-name: "gradio"
+        versions: [">=6"]
+      - dependency-name: "pillow"
+        versions: [">=13"]
