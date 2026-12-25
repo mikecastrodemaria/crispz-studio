@@ -27,3 +27,7 @@ updates:
         versions: [">=6"]
       - dependency-name: "pillow"
         versions: [">=13"]
+      # rembg > 2.0.57 is untested here, and the recent releases need Python 3.11
+      # (see requirements-lock.txt).
+      - dependency-name: "rembg"
+        versions: [">2.0.57"]
